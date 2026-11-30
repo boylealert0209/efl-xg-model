@@ -1,1 +1,11 @@
 date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_total,used_ou_line,market_p_home_win,market_p_draw,market_p_away_win
+2026-11-27,Nott'm Forest,Chelsea,1.411,1.266,2.677,True,0.391,0.285,0.324
+2026-11-28,Leeds,Coventry,2.069,0.891,2.96,True,0.637,0.218,0.145
+2026-11-28,Man United,Brentford,1.754,1.38,3.134,True,0.453,0.254,0.293
+2026-11-28,Ipswich,Aston Villa,1.315,1.835,3.15,True,0.263,0.252,0.485
+2026-11-29,Everton,Liverpool,1.101,1.864,2.965,True,0.21,0.249,0.541
+2026-11-29,Brighton,Newcastle,2.131,1.081,3.212,True,0.607,0.212,0.181
+2026-11-29,Crystal Palace,Hull,1.727,1.145,2.872,True,0.5,0.257,0.244
+2026-11-29,Fulham,Bournemouth,1.365,1.453,2.818,True,0.337,0.286,0.377
+2026-11-29,Sunderland,Tottenham,1.068,1.551,2.619,True,0.253,0.271,0.475
+2026-11-29,Arsenal,Man City,1.681,1.189,2.87,True,0.477,0.265,0.258
