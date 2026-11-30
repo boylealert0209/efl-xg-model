@@ -95,6 +95,23 @@ def download_and_filter(fd_code: str) -> pd.DataFrame:
         )
 
     filtered = df[df["Div"] == fd_code].copy()
+    # football-data.co.uk can leave already-played weekend fixtures in its
+    # combined feed for a while. Keep only today/future dates so the workbook
+    # never presents completed matches as upcoming.
+    if "Date" in filtered.columns:
+        parsed_dates = pd.to_datetime(filtered["Date"], dayfirst=True, errors="coerce")
+        now = pd.Timestamp.now()
+        if "Time" in filtered.columns:
+            kickoffs = pd.to_datetime(
+                filtered["Date"].astype(str) + " " + filtered["Time"].fillna("00:00").astype(str),
+                dayfirst=True, errors="coerce",
+            )
+            keep = kickoffs > now
+            # If a kickoff time is missing/unparseable, retain future calendar dates only.
+            keep = keep | (kickoffs.isna() & (parsed_dates.dt.normalize() > now.normalize()))
+        else:
+            keep = parsed_dates.dt.normalize() >= now.normalize()
+        filtered = filtered.loc[keep].copy()
     return filtered
 
 

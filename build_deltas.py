@@ -222,6 +222,8 @@ def to_long_form(merged, rolling_window):
         "xg_actual_against": merged["away_xg"],
         "goals_for": merged["home_goals"],
         "goals_against": merged["away_goals"],
+        "red_card": merged.get("red_card_detail", pd.Series("", index=merged.index)).fillna("").apply(lambda x: "RED CARD" if str(x).strip() else ""),
+        "red_card_detail": merged.get("red_card_detail", pd.Series("", index=merged.index)).fillna(""),
     })
 
     away_rows = pd.DataFrame({
@@ -235,6 +237,8 @@ def to_long_form(merged, rolling_window):
         "xg_actual_against": merged["home_xg"],
         "goals_for": merged["away_goals"],
         "goals_against": merged["home_goals"],
+        "red_card": merged.get("red_card_detail", pd.Series("", index=merged.index)).fillna("").apply(lambda x: "RED CARD" if str(x).strip() else ""),
+        "red_card_detail": merged.get("red_card_detail", pd.Series("", index=merged.index)).fillna(""),
     })
 
     long_df = pd.concat([home_rows, away_rows], ignore_index=True)

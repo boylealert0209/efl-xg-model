@@ -147,6 +147,7 @@ MATCH_COLUMNS = [
     ("Venue", "venue"),
     ("Goals For", "goals_for"),
     ("Goals Against", "goals_against"),
+    ("Red Card", "red_card"),
     ("xG Pre-Match (For)", "xg_pre_market_for"),
     ("xG Pre-Match (Against)", "xg_pre_market_against"),
     ("xG Actual (For)", "xg_actual_for"),
@@ -377,6 +378,16 @@ def write_team_sheet(wb: Workbook, sheet_name: str, team_df: pd.DataFrame, rolli
 
     last_row = ws.max_row
     n_matches = last_row - 1
+    # Hover over the red-card flag to see which side was sent off and when.
+    if "red_card_detail" in team_df.columns:
+        red_col = col_letter.get("Red Card")
+        if red_col:
+            for row_i, detail in enumerate(team_df["red_card_detail"], start=2):
+                if pd.notna(detail) and str(detail).strip():
+                    cell = ws[f"{red_col}{row_i}"]
+                    cell.value = "RED CARD"
+                    cell.comment = Comment(str(detail), "FotMob")
+                    cell.font = Font(name=FONT_NAME, bold=True, color="C00000")
     decimal_cols = {i + 1 for i, (_, col) in enumerate(MATCH_COLUMNS)
                      if col not in ("date", "opponent", "venue", "goals_for", "goals_against")}
     for row in ws.iter_rows(min_row=2, max_row=last_row, max_col=n_cols):
@@ -735,7 +746,7 @@ def write_match_log_sheet(wb: Workbook, match_log: pd.DataFrame):
         "Date", "Home Team", "Away Team", "Home Goals", "Away Goals",
         "Home xG Pre-Match", "Away xG Pre-Match", "Home xG Actual", "Away xG Actual",
         "Home xG Delta", "Away xG Delta", "Supremacy Delta (Home)", "Total xG Delta",
-        "Home xPts (Actual)", "Away xPts (Actual)", "Home xPts (Market)", "Away xPts (Market)",
+        "Home xPts (Actual)", "Away xPts (Actual)", "Home xPts (Market)", "Away xPts (Market)", "Red Card",
     ]
     ws.append(headers)
     style_header_row(ws, 1, len(headers))
@@ -756,7 +767,11 @@ def write_match_log_sheet(wb: Workbook, match_log: pd.DataFrame):
             supremacy_full.iloc[i], total_full.iloc[i],
             round(r["xpts_actual_home"], 2), round(r["xpts_actual_away"], 2),
             round(r["xpts_market_home"], 2), round(r["xpts_market_away"], 2),
+            r.get("red_card_home", "") if pd.notna(r.get("red_card_home", "")) else "",
         ])
+        if pd.notna(r.get("red_card_detail_home", "")) and str(r.get("red_card_detail_home", "")).strip():
+            ws.cell(row=ws.max_row, column=len(headers)).comment = Comment(str(r["red_card_detail_home"]), "FotMob")
+            ws.cell(row=ws.max_row, column=len(headers)).font = Font(name=FONT_NAME, bold=True, color="C00000")
 
     last_row = ws.max_row
     n_cols = len(headers)
@@ -1240,6 +1255,9 @@ def write_fixtures_sheet(wb: Workbook, fixtures_df: pd.DataFrame, team_info: dic
     behaviour, not something set here) a column whose values cross zero
     gets bars in both directions from a centre axis automatically."""
     ws = wb.create_sheet("Upcoming Fixtures")
+    if "date" in fixtures_df.columns:
+        fixture_dates = pd.to_datetime(fixtures_df["date"], errors="coerce")
+        fixtures_df = fixtures_df.loc[fixture_dates.dt.normalize() >= pd.Timestamp.now().normalize()].copy()
     headers = ["Date", "Home Team", "Away Team",
                "Market Pre-Match Supremacy (Home)", "Home Team Season Avg Supremacy",
                "Away Team Season Avg Supremacy", "Combined Expected Supremacy (Home)",
@@ -1280,7 +1298,9 @@ def write_fixtures_sheet(wb: Workbook, fixtures_df: pd.DataFrame, team_info: dic
                      combined_supremacy, market_total, home_avg_total, away_avg_total, combined_total,
                      "; ".join(notes)))
 
-    rows.sort(key=lambda row: row[6], reverse=True)
+    rows.sort(key=lambda row: row[0])
+    if not rows:
+        ws.cell(row=2, column=1, value="No future fixtures with bookmaker odds are currently available. This page will populate when the source feed publishes upcoming prices.")
 
     width_hints = {i + 1: [] for i in range(len(headers))}
     for row_vals in rows:
@@ -1958,9 +1978,10 @@ goals-for xG vs expected and goals-against xG vs expected, then the same informa
 
 
 def write_odds_model_sheet(wb: Workbook, model_path: str):
-    """Add the latest independent odds-model outputs to the league workbook."""
+    """Show every upcoming fixture's model probabilities and fair prices,
+    with bookmaker prices and positive-EV opportunities alongside them."""
     path = Path(model_path)
-    if not path or not path.exists():
+    if not path.exists():
         print(f"Odds model JSON not found at {model_path}; skipping Odds Model sheet.")
         return False
     with path.open("r", encoding="utf-8") as f:
@@ -1968,84 +1989,77 @@ def write_odds_model_sheet(wb: Workbook, model_path: str):
 
     ws = wb.create_sheet("Odds Model")
     ws.sheet_view.showGridLines = False
-    ws.merge_cells("A1:H1")
-    ws["A1"] = "ODDS MODEL — PREDICTIONS & VALUE CHECK"
+    ws.merge_cells("A1:R1")
+    ws["A1"] = "ODDS MODEL — UPCOMING FIXTURE PROJECTIONS"
     ws["A1"].font = TITLE_FONT
-    ws["A3"] = "League"
-    ws["B3"] = model.get("league", "")
-    ws["D3"] = "Model trained through"
-    ws["E3"] = model.get("generated_through", "")
-    ws["A3"].font = BOLD_FONT
-    ws["D3"].font = BOLD_FONT
+    ws["A3"] = "League"; ws["B3"] = model.get("league", "")
+    ws["D3"] = "Model trained through"; ws["E3"] = model.get("generated_through", "")
+    ws["A3"].font = BOLD_FONT; ws["D3"].font = BOLD_FONT
 
     backtest = model.get("backtest") or {}
-    ws["A5"] = "Out-of-sample model performance"
-    ws["A5"].font = BOLD_FONT
-    headers = ["Model / benchmark", "1X2 log loss", "1X2 Brier", "Over 2.5 log loss"]
-    for c, value in enumerate(headers, 1):
-        cell = ws.cell(row=6, column=c, value=value)
-        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
-    for r, metric in enumerate(backtest.get("metrics", []), 7):
-        vals = [metric.get("name"), metric.get("log_loss_1x2"), metric.get("brier_1x2"), metric.get("log_loss_over25")]
-        for c, value in enumerate(vals, 1):
-            cell = ws.cell(row=r, column=c, value=value)
-            cell.font, cell.border = BODY_FONT, THIN_BORDER
-            if c > 1 and value is not None:
-                cell.number_format = "0.0000"
+    ws["A5"] = "Out-of-sample model performance"; ws["A5"].font = BOLD_FONT
+    perf_headers = ["Model / benchmark", "1X2 log loss", "1X2 Brier", "Over 2.5 log loss"]
+    for c, value in enumerate(perf_headers, 1):
+        cell = ws.cell(row=6, column=c, value=value); cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    for rr, metric in enumerate(backtest.get("metrics", []), 7):
+        for c, value in enumerate([metric.get("name"), metric.get("log_loss_1x2"), metric.get("brier_1x2"), metric.get("log_loss_over25")], 1):
+            cell = ws.cell(row=rr, column=c, value=value); cell.font, cell.border = BODY_FONT, THIN_BORDER
+            if c > 1 and value is not None: cell.number_format = "0.0000"
 
     row = max(11, 8 + len(backtest.get("metrics", [])))
-    ws.cell(row=row, column=1, value="Historical flat-stake value-bet backtest").font = BOLD_FONT
-    bet_headers = ["Odds basis", "Selection rule", "Bets", "Win %", "Profit (units)", "ROI", "CLV", "Max drawdown"]
-    for c, value in enumerate(bet_headers, 1):
-        cell = ws.cell(row=row + 1, column=c, value=value)
-        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
-    for rr, bet in enumerate(model.get("bets", []), row + 2):
-        vals = [bet.get("basis"), bet.get("rule"), bet.get("bets"), bet.get("win_pct"),
-                bet.get("profit"), bet.get("roi"), bet.get("clv"), bet.get("max_drawdown")]
+    ws.cell(row=row, column=1, value="Upcoming fixture projections — every fixture, not just value bets").font = BOLD_FONT
+    headers = ["Date", "Kick-off", "Home", "Away", "Model xG Home", "Model xG Away",
+               "Home Win %", "Draw %", "Away Win %", "Fair Home", "Fair Draw", "Fair Away",
+               "Over 2.5 %", "Fair Over 2.5", "Under 2.5 %", "Fair Under 2.5", "Top scorelines", "Best value"]
+    for c, value in enumerate(headers, 1):
+        cell = ws.cell(row=row + 1, column=c, value=value); cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    fixtures = sorted(model.get("fixtures", []), key=lambda x: (x.get("date", ""), x.get("time", "")))
+    if not fixtures:
+        ws.cell(row=row + 2, column=1, value="No future fixtures with bookmaker odds are currently available in the source feed. The sheet will populate on the next refresh once future prices are published.")
+    for rr, fx in enumerate(fixtures, row + 2):
+        sel = fx.get("selections") or {}; probs = fx.get("probs") or {}
+        def getsel(name, key): return (sel.get(name) or {}).get(key)
+        value_selections = [(name, item.get("ev")) for name, item in sel.items() if item.get("ev") is not None]
+        best = max(value_selections, key=lambda x: x[1]) if value_selections else ("No odds", None)
+        vals = [fx.get("date"), fx.get("time"), fx.get("home"), fx.get("away"), fx.get("lh"), fx.get("la"),
+                probs.get("pH"), probs.get("pD"), probs.get("pA"),
+                getsel("Home", "fair"), getsel("Draw", "fair"), getsel("Away", "fair"),
+                probs.get("o25"), getsel("Over 2.5", "fair"), 1 - probs.get("o25", 0) if probs.get("o25") is not None else None,
+                getsel("Under 2.5", "fair"), ", ".join(x.get("score", "") for x in fx.get("top_scores", [])[:3]),
+                (f"{best[0]} ({best[1]:+.1%} EV)" if best[1] is not None else "No positive edge")]
         for c, value in enumerate(vals, 1):
-            cell = ws.cell(row=rr, column=c, value=value)
-            cell.font, cell.border = BODY_FONT, THIN_BORDER
-            if c in (4, 6, 7) and value is not None:
-                cell.number_format = "0.0%"
-            elif c in (5, 8) and value is not None:
-                cell.number_format = "0.00"
+            cell = ws.cell(row=rr, column=c, value=value); cell.font, cell.border = BODY_FONT, THIN_BORDER
+            if c in (7, 8, 9, 13, 15) and value is not None: cell.number_format = "0.0%"
+            elif c in (5, 6): cell.number_format = "0.00"
+            elif c in (10, 11, 12, 14, 16) and value is not None: cell.number_format = "0.00"
+        if best[1] is not None and best[1] > 0:
+            ws.cell(row=rr, column=18).font = Font(name=FONT_NAME, bold=True, color="008000")
 
-    row = row + len(model.get("bets", [])) + 4
-    ws.cell(row=row, column=1, value="Upcoming fixture prices — positive model edge only").font = BOLD_FONT
-    fixture_headers = ["Date", "Home", "Away", "Market", "Model probability", "Fair odds", "Bookmaker odds", "Expected value"]
-    for c, value in enumerate(fixture_headers, 1):
-        cell = ws.cell(row=row + 1, column=c, value=value)
-        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
-    opportunities = []
-    for fixture in model.get("fixtures", []):
-        for market, selection in (fixture.get("selections") or {}).items():
-            ev = selection.get("ev")
-            if ev is None or ev <= 0:
-                continue
-            opportunities.append((ev, fixture, market, selection))
-    opportunities.sort(key=lambda x: x[0], reverse=True)
-    if not opportunities:
-        ws.cell(row=row + 2, column=1, value="No positive-EV selections at the currently recorded bookmaker prices.")
-    for rr, (ev, fixture, market, selection) in enumerate(opportunities, row + 2):
-        vals = [fixture.get("date"), fixture.get("home"), fixture.get("away"), market,
-                selection.get("p"), selection.get("fair"), selection.get("odds"), ev]
-        for c, value in enumerate(vals, 1):
-            cell = ws.cell(row=rr, column=c, value=value)
-            cell.font, cell.border = BODY_FONT, THIN_BORDER
-            if c == 5 and value is not None:
-                cell.number_format = "0.0%"
-            elif c in (6, 7) and value is not None:
-                cell.number_format = "0.00"
-            elif c == 8 and value is not None:
-                cell.number_format = "+0.0%;-0.0%"
-
-    note_row = row + max(2, len(opportunities) + 2)
-    ws.cell(row=note_row, column=1,
-            value="Model probabilities and positive expected value are estimates, not guarantees. Check prices are still available before betting.").font = SUBTITLE_FONT
+    # Full market-by-market value table: retain bookmaker odds even when EV is negative.
+    value_row = row + max(3, len(fixtures) + 3)
+    ws.cell(row=value_row, column=1, value="Market-by-market price comparison (all available selections)").font = BOLD_FONT
+    detail_headers = ["Date", "Fixture", "Market", "Model %", "Fair odds", "Bookmaker odds", "Expected value", "Value flag"]
+    for c, value in enumerate(detail_headers, 1):
+        cell = ws.cell(row=value_row + 1, column=c, value=value); cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    detail_row = value_row + 2
+    for fx in fixtures:
+        for market, selection in (fx.get("selections") or {}).items():
+            vals = [fx.get("date"), f"{fx.get('home')} v {fx.get('away')}", market, selection.get("p"), selection.get("fair"), selection.get("odds"), selection.get("ev"),
+                    "VALUE" if selection.get("ev") is not None and selection.get("ev") > 0 else "No edge"]
+            for c, value in enumerate(vals, 1):
+                cell = ws.cell(row=detail_row, column=c, value=value); cell.font, cell.border = BODY_FONT, THIN_BORDER
+                if c == 4 and value is not None: cell.number_format = "0.0%"
+                elif c in (5, 6) and value is not None: cell.number_format = "0.00"
+                elif c == 7 and value is not None: cell.number_format = "+0.0%;-0.0%"
+            if vals[-1] == "VALUE": ws.cell(row=detail_row, column=8).font = Font(name=FONT_NAME, bold=True, color="008000")
+            detail_row += 1
+    note_row = detail_row + 1
+    ws.cell(row=note_row, column=1, value="Model probabilities and fair odds are estimates, not guarantees. Bookmaker prices are the feed's recorded prices; recheck before acting.").font = SUBTITLE_FONT
     ws.freeze_panes = f"A{row + 2}"
-    widths = {"A": 22, "B": 22, "C": 22, "D": 22, "E": 18, "F": 15, "G": 17, "H": 17}
-    for col, width in widths.items():
-        ws.column_dimensions[col].width = width
+    widths = {"A": 13, "B": 12, "C": 22, "D": 22, "E": 14, "F": 14, "G": 12, "H": 12,
+              "I": 12, "J": 12, "K": 12, "L": 12, "M": 13, "N": 14, "O": 13, "P": 14, "Q": 28, "R": 22}
+    for col, width in widths.items(): ws.column_dimensions[col].width = width
+    ws.auto_filter.ref = f"A{row + 1}:R{row + 1 + max(1, len(fixtures))}"
     return True
 
 def main(input_path, results_path, output_path, rolling_window, fixtures_path=None, league_note=None, model_path=None):
@@ -2131,11 +2145,8 @@ def main(input_path, results_path, output_path, rolling_window, fixtures_path=No
     fixtures_sheet_written = False
     if fixtures_path:
         fixtures_df = pd.read_csv(fixtures_path)
-        if not fixtures_df.empty:
-            write_fixtures_sheet(wb, fixtures_df, team_info)
-            fixtures_sheet_written = True
-        else:
-            print(f"'{fixtures_path}' has no rows - skipping the Upcoming Fixtures sheet.")
+        write_fixtures_sheet(wb, fixtures_df, team_info)
+        fixtures_sheet_written = True
 
     odds_model_sheet_written = write_odds_model_sheet(wb, model_path) if model_path else False
 

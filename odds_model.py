@@ -195,6 +195,16 @@ def load_fixtures(league_key, data_dir="data"):
         "home": base["HomeTeam"].map(lambda n: normalise_name(n, TEAM_NAME_MAP)),
         "away": base["AwayTeam"].map(lambda n: normalise_name(n, TEAM_NAME_MAP)),
         "lh_m": base["xg_pre_market_home"], "la_m": base["xg_pre_market_away"]}), _odds_block(base)], axis=1)
+    # Defensive second filter: stale fixture feeds must not leak completed
+    # dates into live predictions, even if download_fixtures was not rerun.
+    now = pd.Timestamp.now()
+    if "time" in out.columns:
+        kickoff = pd.to_datetime(out["date"].dt.strftime("%Y-%m-%d") + " " + out["time"].fillna("00:00").astype(str), errors="coerce")
+        keep = kickoff > now
+        keep = keep | (kickoff.isna() & (out["date"].dt.normalize() > now.normalize()))
+    else:
+        keep = out["date"].dt.normalize() >= now.normalize()
+    out = out.loc[keep]
     return out.sort_values("date").reset_index(drop=True)
 
 

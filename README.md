@@ -257,3 +257,10 @@ One row per team per match:
 - **FotMob rate limiting**: `scrape_fotmob.py` fetches one page per match and
   sleeps between requests on purpose — don't remove that delay, or you risk
   getting temporarily blocked.
+
+
+### Upcoming odds projections and red cards
+
+The refresh now removes fixtures whose kick-off has passed, including stale weekend rows left in the combined fixtures feed. The **Upcoming Fixtures** sheet is kept in the workbook even when no future prices have been published yet, and explains why it is empty. The **Odds Model** sheet shows every upcoming fixture's model xG, 1X2 probabilities, fair odds, Over/Under 2.5 probabilities and fair odds, top scorelines, plus a separate all-markets comparison of model probability, fair odds, bookmaker odds and expected value. Positive edges are flagged; negative/neutral selections remain visible too.
+
+FotMob match-page event data is also checked for red cards. Where the event data identifies a sending-off, team match logs show a red-card flag; hover over the flag to see the team and sending-off minute. This uses FotMob's unofficial embedded match-page data, so an event may be blank if FotMob does not expose it or changes its page structure.

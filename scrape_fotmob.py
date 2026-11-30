@@ -216,11 +216,65 @@ def get_match_ids_and_meta(since: str | None, league_id: int, league_slug: str, 
     return matches
 
 
+
+def extract_red_cards_from_html(html: str) -> str:
+    """Best-effort extraction of sending-offs from FotMob match-page JSON.
+
+    Returns a compact, human-readable string such as "Arsenal: 67' (Player)".
+    FotMob's embedded event schema is undocumented, so multiple common
+    representations are checked and unknown structures are left blank rather
+    than falsely claiming that a match had no red cards.
+    """
+    match = re.search(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
+    if not match:
+        return ""
+    try:
+        root = json.loads(match.group(1))
+    except Exception:
+        return ""
+
+    found = []
+    seen = set()
+    def walk(obj):
+        if isinstance(obj, dict):
+            # Event objects commonly expose type/card/cardType, minute/time,
+            # player and team either directly or in nested objects.
+            values = []
+            for key in ("type", "card", "cardType", "eventType", "incidentType", "description", "text"):
+                value = obj.get(key)
+                if isinstance(value, (str, int, float)):
+                    values.append(str(value))
+                elif isinstance(value, dict):
+                    values.extend(str(v) for v in value.values() if isinstance(v, (str, int, float)))
+            marker = " ".join(values).lower()
+            is_red = ("red" in marker and ("card" in marker or "red" in marker)) or "second yellow" in marker
+            if is_red:
+                minute = obj.get("minute") or obj.get("min") or obj.get("time") or obj.get("minuteStr") or obj.get("timeStr")
+                if isinstance(minute, dict):
+                    minute = minute.get("minute") or minute.get("value") or minute.get("display")
+                team = obj.get("team") or obj.get("teamName") or obj.get("side") or ""
+                if isinstance(team, dict): team = team.get("name") or team.get("title") or ""
+                player = obj.get("player") or obj.get("playerName") or ""
+                if isinstance(player, dict): player = player.get("name") or player.get("title") or ""
+                minute_text = str(minute).strip() if minute is not None else "minute unavailable"
+                if minute_text and minute_text.lower() not in ("none", "") and not minute_text.endswith("'"):
+                    minute_text += "'"
+                label = f"{team}: {minute_text}" if team else minute_text
+                if player: label += f" ({player})"
+                if label not in seen:
+                    seen.add(label); found.append(label)
+            for value in obj.values(): walk(value)
+        elif isinstance(obj, list):
+            for value in obj: walk(value)
+    walk(root)
+    return "; ".join(found)
+
+
 def get_match_xg(match_id) -> tuple:
     url = f"https://www.fotmob.com/match/{match_id}"
     resp = requests.get(url, headers=HEADERS, timeout=30)
     resp.raise_for_status()
-    return extract_xg_from_html(resp.text)
+    return extract_xg_from_html(resp.text), extract_red_cards_from_html(resp.text)
 
 
 def main(output_path, since, league_key):
@@ -235,7 +289,7 @@ def main(output_path, since, league_key):
     for i, m in enumerate(matches):
         print(f"[{i + 1}/{len(matches)}] {m['home_team']} vs {m['away_team']} (id {m['match_id']})")
         try:
-            home_xg, away_xg = get_match_xg(m["match_id"])
+            (home_xg, away_xg), red_card_detail = get_match_xg(m["match_id"])
             if home_xg is None or away_xg is None:
                 print(f"  -> Could not find xG for this match, skipping.")
                 continue
@@ -247,6 +301,7 @@ def main(output_path, since, league_key):
                 "away_xg": away_xg,
                 "home_goals": m["home_goals"],
                 "away_goals": m["away_goals"],
+                "red_card_detail": red_card_detail,
             })
         except Exception as e:
             print(f"  -> Error: {e}")
