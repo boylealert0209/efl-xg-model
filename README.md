@@ -88,11 +88,27 @@ schedule) all of them in one go, for one league at a time.
        --rolling-window 6
    ```
 
-## Automated weekly update
+## Automated refresh and odds model
 
-`run_weekly_update.py --league <league>` runs steps 1-7 above in order for
-that league (fixtures included), and stops with a clear error if any step
-fails rather than silently producing a stale report:
+`run_weekly_update.py --league <league>` runs the complete refresh in order:
+
+1. Download the latest historical results and bookmaker odds.
+2. Derive market-implied xG for those results.
+3. Refresh finished-match FotMob xG.
+4. Download the next upcoming fixtures and their odds.
+5. Derive market-implied xG for upcoming fixtures.
+6. Restore previously saved completed results and recover newly completed
+   fixtures from the prior refresh's odds snapshot. This protects weekend
+   matches when football-data.co.uk's season results CSV is temporarily behind
+   its separate fixtures feed.
+7. Rebuild team-match deltas and rolling form.
+8. Run `odds_model.py` to generate fair odds, probabilities, backtest metrics,
+   and candidate positive-EV selections in `data/model_<league>.json`.
+9. Rebuild the Excel workbook, including the new **Odds Model** sheet.
+
+The same pipeline runs whether you trigger a GitHub Actions workflow manually
+or it runs on its schedule. It stops with a clear error if a step fails rather
+than silently producing a stale report:
 ```
 python run_weekly_update.py --league championship
 python run_weekly_update.py --league league-one

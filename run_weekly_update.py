@@ -8,10 +8,12 @@ Run the whole weekly refresh, for one league, in one command:
     1. download_results.py   -> data/<fd_code>.csv                    (odds + results)
     2. derive_prematch_xg.py -> data/prematch_xg_<league>.csv          (market-implied xG)
     3. scrape_fotmob.py      -> data/fotmob_<league>_xg.csv            (shot-based xG, incremental)
-    4. build_deltas.py       -> data/team_match_deltas_<league>.csv
-    5. download_fixtures.py  -> data/fixtures_<league>.csv             (upcoming fixtures + odds)
-    6. derive_prematch_xg.py -> data/prematch_xg_fixtures_<league>.csv (market-implied xG for #5)
-    7. build_team_workbook.py -> data/<league>_xg_report.xlsx         (one tab per team + fixtures)
+    4. download_fixtures.py  -> data/fixtures_<league>.csv             (upcoming fixtures + odds)
+    5. derive_prematch_xg.py -> data/prematch_xg_fixtures_<league>.csv (market-implied xG for #4)
+    6. merge_completed_fixtures.py -> recover finished fixtures from the prior odds snapshot
+    7. build_deltas.py       -> data/team_match_deltas_<league>.csv
+    8. odds_model.py         -> data/model_<league>.json
+    9. build_team_workbook.py -> data/<league>_xg_report.xlsx          (including Odds Model sheet)
 
 Pick the league with --league (see leagues.py for the full list - run
 `python run_weekly_update.py --help` to see it) — everything downstream
@@ -37,6 +39,8 @@ stale/partial report.
 import argparse
 import subprocess
 import sys
+import shutil
+import tempfile
 from pathlib import Path
 
 from leagues import get_league, league_choices
@@ -52,6 +56,7 @@ def build_steps(league_key: str, league: dict) -> list:
     fixtures_prematch_path = f"data/prematch_xg_fixtures_{league_key}.csv"
     deltas_path = f"data/team_match_deltas_{league_key}.csv"
     report_path = f"data/{league_key}_xg_report.xlsx"
+    model_path = f"data/model_{league_key}.json"
 
     return [
         ("Downloading latest results/odds",
@@ -65,12 +70,6 @@ def build_steps(league_key: str, league: dict) -> list:
          [sys.executable, "scrape_fotmob.py",
           "--league", league_key,
           "--output", fotmob_xg_path, "--since", "AUTO"]),
-        ("Building per-team-per-match form deltas",
-         [sys.executable, "build_deltas.py",
-          "--prematch", prematch_path,
-          "--postmatch", fotmob_xg_path,
-          "--output", deltas_path,
-          "--rolling-window", str(ROLLING_WINDOW)]),
         ("Downloading upcoming fixtures/odds (for the Upcoming Fixtures sheet)",
          [sys.executable, "download_fixtures.py",
           "--league", league_key, "--output", fixtures_path]),
@@ -78,11 +77,28 @@ def build_steps(league_key: str, league: dict) -> list:
          [sys.executable, "derive_prematch_xg.py",
           "--league", league_key,
           "--input", fixtures_path, "--output", fixtures_prematch_path]),
-        ("Building the Excel workbook (one tab per team, league table, overview, fixtures)",
+        ("Recovering newly completed matches from the previous fixture snapshot",
+         [sys.executable, "merge_completed_fixtures.py",
+          "--results", results_path, "--prematch", prematch_path,
+          "--previous-fixtures", "__PREVIOUS_FIXTURES__",
+          "--previous-fixture-xg", "__PREVIOUS_FIXTURE_XG__",
+          "--previous-results", "__PREVIOUS_RESULTS__",
+          "--previous-prematch", "__PREVIOUS_PREMATCH__",
+          "--postmatch", fotmob_xg_path]),
+        ("Building per-team-per-match form deltas",
+         [sys.executable, "build_deltas.py",
+          "--prematch", prematch_path,
+          "--postmatch", fotmob_xg_path,
+          "--output", deltas_path,
+          "--rolling-window", str(ROLLING_WINDOW)]),
+        ("Building the new odds model and fair-odds predictions",
+         [sys.executable, "odds_model.py", "--league", league_key, "--data-dir", "data"]),
+        ("Building the Excel workbook with integrated odds-model outputs",
          [sys.executable, "build_team_workbook.py",
           "--input", deltas_path,
           "--results", results_path,
           "--fixtures", fixtures_prematch_path,
+          "--model", model_path,
           "--output", report_path,
           "--rolling-window", str(ROLLING_WINDOW)]),
     ], fotmob_xg_path, report_path
@@ -116,26 +132,46 @@ def main():
     league = get_league(args.league)
     steps, fotmob_xg_path, report_path = build_steps(args.league, league)
     since = resolve_since_date(fotmob_xg_path)
+    # Preserve the previous refresh's fixture odds before download_fixtures.py
+    # replaces the file with the next set of upcoming fixtures. Those odds are
+    # needed to score matches that finished since the last refresh.
+    with tempfile.TemporaryDirectory(prefix="efl-refresh-") as snapshot_dir:
+        snapshot_dir = Path(snapshot_dir)
+        previous_fixtures = Path(f"data/fixtures_{args.league}.csv")
+        previous_fixture_xg = Path(f"data/prematch_xg_fixtures_{args.league}.csv")
+        previous_results = Path(f"data/{league['fd_code']}.csv")
+        previous_prematch = Path(f"data/prematch_xg_{args.league}.csv")
+        saved_fixtures = snapshot_dir / "previous_fixtures.csv"
+        saved_fixture_xg = snapshot_dir / "previous_fixture_xg.csv"
+        saved_results = snapshot_dir / "previous_results.csv"
+        saved_prematch = snapshot_dir / "previous_prematch.csv"
+        for source, target in ((previous_fixtures, saved_fixtures), (previous_fixture_xg, saved_fixture_xg),
+                               (previous_results, saved_results), (previous_prematch, saved_prematch)):
+            if source.exists():
+                shutil.copy2(source, target)
 
-    print(f"=== League: {league['label']} ===")
+        print(f"=== League: {league['label']} ===")
+        for label, cmd in steps:
+            if "AUTO" in cmd:
+                idx = cmd.index("AUTO")
+                if since:
+                    cmd[idx] = since
+                else:
+                    del cmd[idx - 1:idx + 1]
+            cmd = [str(saved_fixtures) if x == "__PREVIOUS_FIXTURES__" and saved_fixtures.exists() else
+                   (str(saved_fixture_xg) if x == "__PREVIOUS_FIXTURE_XG__" and saved_fixture_xg.exists() else
+                    (str(saved_results) if x == "__PREVIOUS_RESULTS__" and saved_results.exists() else
+                     (str(saved_prematch) if x == "__PREVIOUS_PREMATCH__" and saved_prematch.exists() else
+                      ("" if x in ("__PREVIOUS_FIXTURES__", "__PREVIOUS_FIXTURE_XG__", "__PREVIOUS_RESULTS__", "__PREVIOUS_PREMATCH__") else x)))) for x in cmd]
+            # argparse accepts an empty optional path as a missing snapshot.
+            print(f"\n=== {label} ===")
+            print(" ".join(cmd))
+            result = subprocess.run(cmd)
+            if result.returncode != 0:
+                print(f"\nStep failed: {label} (exit code {result.returncode}). Stopping.")
+                sys.exit(result.returncode)
 
-    for label, cmd in steps:
-        if "AUTO" in cmd:
-            idx = cmd.index("AUTO")
-            if since:
-                cmd[idx] = since
-            else:
-                # No prior data: drop --since entirely and fetch the full season.
-                del cmd[idx - 1:idx + 1]
-
-        print(f"\n=== {label} ===")
-        print(" ".join(cmd))
-        result = subprocess.run(cmd)
-        if result.returncode != 0:
-            print(f"\nStep failed: {label} (exit code {result.returncode}). Stopping.")
-            sys.exit(result.returncode)
-
-    print(f"\nWeekly update complete. Report: {report_path}")
+    print(f"\nWeekly update complete. Report: {report_path} and data/model_{args.league}.json")
 
 
 if __name__ == "__main__":

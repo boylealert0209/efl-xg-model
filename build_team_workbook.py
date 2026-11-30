@@ -83,6 +83,7 @@ number - it doesn't recompute anything.
 """
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -1955,7 +1956,99 @@ goals-for xG vs expected and goals-against xG vs expected, then the same informa
         ws.row_dimensions[r].height = 45
 
 
-def main(input_path, results_path, output_path, rolling_window, fixtures_path=None, league_note=None):
+
+def write_odds_model_sheet(wb: Workbook, model_path: str):
+    """Add the latest independent odds-model outputs to the league workbook."""
+    path = Path(model_path)
+    if not path or not path.exists():
+        print(f"Odds model JSON not found at {model_path}; skipping Odds Model sheet.")
+        return False
+    with path.open("r", encoding="utf-8") as f:
+        model = json.load(f)
+
+    ws = wb.create_sheet("Odds Model")
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells("A1:H1")
+    ws["A1"] = "ODDS MODEL — PREDICTIONS & VALUE CHECK"
+    ws["A1"].font = TITLE_FONT
+    ws["A3"] = "League"
+    ws["B3"] = model.get("league", "")
+    ws["D3"] = "Model trained through"
+    ws["E3"] = model.get("generated_through", "")
+    ws["A3"].font = BOLD_FONT
+    ws["D3"].font = BOLD_FONT
+
+    backtest = model.get("backtest") or {}
+    ws["A5"] = "Out-of-sample model performance"
+    ws["A5"].font = BOLD_FONT
+    headers = ["Model / benchmark", "1X2 log loss", "1X2 Brier", "Over 2.5 log loss"]
+    for c, value in enumerate(headers, 1):
+        cell = ws.cell(row=6, column=c, value=value)
+        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    for r, metric in enumerate(backtest.get("metrics", []), 7):
+        vals = [metric.get("name"), metric.get("log_loss_1x2"), metric.get("brier_1x2"), metric.get("log_loss_over25")]
+        for c, value in enumerate(vals, 1):
+            cell = ws.cell(row=r, column=c, value=value)
+            cell.font, cell.border = BODY_FONT, THIN_BORDER
+            if c > 1 and value is not None:
+                cell.number_format = "0.0000"
+
+    row = max(11, 8 + len(backtest.get("metrics", [])))
+    ws.cell(row=row, column=1, value="Historical flat-stake value-bet backtest").font = BOLD_FONT
+    bet_headers = ["Odds basis", "Selection rule", "Bets", "Win %", "Profit (units)", "ROI", "CLV", "Max drawdown"]
+    for c, value in enumerate(bet_headers, 1):
+        cell = ws.cell(row=row + 1, column=c, value=value)
+        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    for rr, bet in enumerate(model.get("bets", []), row + 2):
+        vals = [bet.get("basis"), bet.get("rule"), bet.get("bets"), bet.get("win_pct"),
+                bet.get("profit"), bet.get("roi"), bet.get("clv"), bet.get("max_drawdown")]
+        for c, value in enumerate(vals, 1):
+            cell = ws.cell(row=rr, column=c, value=value)
+            cell.font, cell.border = BODY_FONT, THIN_BORDER
+            if c in (4, 6, 7) and value is not None:
+                cell.number_format = "0.0%"
+            elif c in (5, 8) and value is not None:
+                cell.number_format = "0.00"
+
+    row = row + len(model.get("bets", [])) + 4
+    ws.cell(row=row, column=1, value="Upcoming fixture prices — positive model edge only").font = BOLD_FONT
+    fixture_headers = ["Date", "Home", "Away", "Market", "Model probability", "Fair odds", "Bookmaker odds", "Expected value"]
+    for c, value in enumerate(fixture_headers, 1):
+        cell = ws.cell(row=row + 1, column=c, value=value)
+        cell.fill, cell.font, cell.border = HEADER_FILL, HEADER_FONT, THIN_BORDER
+    opportunities = []
+    for fixture in model.get("fixtures", []):
+        for market, selection in (fixture.get("selections") or {}).items():
+            ev = selection.get("ev")
+            if ev is None or ev <= 0:
+                continue
+            opportunities.append((ev, fixture, market, selection))
+    opportunities.sort(key=lambda x: x[0], reverse=True)
+    if not opportunities:
+        ws.cell(row=row + 2, column=1, value="No positive-EV selections at the currently recorded bookmaker prices.")
+    for rr, (ev, fixture, market, selection) in enumerate(opportunities, row + 2):
+        vals = [fixture.get("date"), fixture.get("home"), fixture.get("away"), market,
+                selection.get("p"), selection.get("fair"), selection.get("odds"), ev]
+        for c, value in enumerate(vals, 1):
+            cell = ws.cell(row=rr, column=c, value=value)
+            cell.font, cell.border = BODY_FONT, THIN_BORDER
+            if c == 5 and value is not None:
+                cell.number_format = "0.0%"
+            elif c in (6, 7) and value is not None:
+                cell.number_format = "0.00"
+            elif c == 8 and value is not None:
+                cell.number_format = "+0.0%;-0.0%"
+
+    note_row = row + max(2, len(opportunities) + 2)
+    ws.cell(row=note_row, column=1,
+            value="Model probabilities and positive expected value are estimates, not guarantees. Check prices are still available before betting.").font = SUBTITLE_FONT
+    ws.freeze_panes = f"A{row + 2}"
+    widths = {"A": 22, "B": 22, "C": 22, "D": 22, "E": 18, "F": 15, "G": 17, "H": 17}
+    for col, width in widths.items():
+        ws.column_dimensions[col].width = width
+    return True
+
+def main(input_path, results_path, output_path, rolling_window, fixtures_path=None, league_note=None, model_path=None):
     # format="mixed": defensive, not strictly needed here (build_deltas.py
     # writes this file with dates already normalised to plain YYYY-MM-DD,
     # a single consistent format) - but it's what actually broke
@@ -2044,6 +2137,8 @@ def main(input_path, results_path, output_path, rolling_window, fixtures_path=No
         else:
             print(f"'{fixtures_path}' has no rows - skipping the Upcoming Fixtures sheet.")
 
+    odds_model_sheet_written = write_odds_model_sheet(wb, model_path) if model_path else False
+
     # Sheet order: About, League Table, Overview, Home & Away Splits, the
     # grids, Upcoming Fixtures, then teams A-Z (Results Data stays hidden
     # but present).
@@ -2051,7 +2146,7 @@ def main(input_path, results_path, output_path, rolling_window, fixtures_path=No
                           "Data Quality", "Match Log",
                           "Home & Away Splits",
                           "Supremacy Delta", "Supremacy Delta (Home)", "Supremacy Delta (Away)",
-                          "Total xG Delta", "xPts Delta", "Upcoming Fixtures") if n in wb.sheetnames]
+                          "Total xG Delta", "xPts Delta", "Upcoming Fixtures", "Odds Model") if n in wb.sheetnames]
     order = front + [n for n in wb.sheetnames if n not in front and n not in ("Results Data", "Form Data")]
     for hidden in ("Results Data", "Form Data"):
         if hidden in wb.sheetnames:
@@ -2060,6 +2155,7 @@ def main(input_path, results_path, output_path, rolling_window, fixtures_path=No
 
     wb.save(output_path)
     extra = " + Upcoming Fixtures" if fixtures_sheet_written else ""
+    extra += " + Odds Model" if odds_model_sheet_written else ""
     print(f"Wrote workbook with {len(teams)} team sheets + League Table + Overview + xPts Table + Dashboard + "
           f"Data Quality + Match Log + "
           f"Home & Away Splits + Supremacy Delta (+ Home/Away) + Total xG Delta + xPts Delta{extra} to {output_path}")
@@ -2074,8 +2170,9 @@ if __name__ == "__main__":
                          help="Pre-match xG file for upcoming fixtures (from download_fixtures.py + "
                               "derive_prematch_xg.py). Omit or pass '' to skip the Upcoming Fixtures sheet.")
     parser.add_argument("--output", default="data/championship_xg_report.xlsx")
+    parser.add_argument("--model", default=None, help="Optional odds_model.py JSON output to add as an Odds Model sheet.")
     parser.add_argument("--rolling-window", type=int, default=6,
                          help="Only used to label the 'current form' column - must match what you passed to build_deltas.py")
     args = parser.parse_args()
 
-    main(args.input, args.results or None, args.output, args.rolling_window, fixtures_path=args.fixtures or None)
+    main(args.input, args.results or None, args.output, args.rolling_window, fixtures_path=args.fixtures or None, model_path=args.model)
