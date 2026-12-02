@@ -41,9 +41,9 @@ date,home_team,away_team,home_xg,away_xg,home_goals,away_goals,red_card_detail
 2026-09-14T19:00:00Z,Leeds,Newcastle,1.99,0.88,4,1,
 2026-09-18T19:00:00Z,Brentford,Chelsea,2.65,0.83,3,0,
 2026-09-19T11:30:00Z,Tottenham,Aston Villa,1.56,1.26,2,3,
-2026-09-19T14:00:00Z,Brighton,Arsenal,1.31,1.63,3,0,
 2026-09-19T14:00:00Z,Newcastle,Hull,1.44,1.59,2,1,
 2026-09-19T14:00:00Z,Everton,Ipswich,2.24,1.44,1,0,
+2026-09-19T14:00:00Z,Brighton,Arsenal,1.31,1.63,3,0,
 2026-09-19T16:30:00Z,Nottm Forest,Coventry,1.1,0.67,0,1,
 2026-09-20T13:00:00Z,Bournemouth,Liverpool,0.79,1.65,0,1,
 2026-09-20T13:00:00Z,Leeds,Crystal Palace,1.31,1.06,0,0,
@@ -74,10 +74,10 @@ date,home_team,away_team,home_xg,away_xg,home_goals,away_goals,red_card_detail
 2026-10-24T14:00:00Z,Arsenal,Everton,1.96,0.63,2,0,
 2026-10-24T14:00:00Z,Coventry,Fulham,0.51,0.55,0,1,
 2026-10-24T16:30:00Z,Chelsea,Tottenham,0.47,0.74,0,2,
+2026-10-25T14:00:00Z,Hull,Brentford,1.57,1.74,1,1,
+2026-10-25T14:00:00Z,Crystal Palace,Newcastle,1.59,0.95,0,2,
 2026-10-25T14:00:00Z,Man United,Bournemouth,1.17,2.15,0,3,
 2026-10-25T14:00:00Z,Liverpool,Brighton,1.2,1.32,2,0,
-2026-10-25T14:00:00Z,Crystal Palace,Newcastle,1.59,0.95,0,2,
-2026-10-25T14:00:00Z,Hull,Brentford,1.57,1.74,1,1,
 2026-10-25T16:30:00Z,Sunderland,Leeds,0.83,0.76,0,0,
 2026-10-31T12:30:00Z,Chelsea,Man United,3.01,1.24,2,0,
 2026-10-31T15:00:00Z,Man City,Brighton,1.64,1.0,0,1,
@@ -100,22 +100,23 @@ date,home_team,away_team,home_xg,away_xg,home_goals,away_goals,red_card_detail
 2026-11-08T14:00:00Z,Brighton,Brentford,2.11,0.59,2,0,
 2026-11-08T16:30:00Z,Man United,Aston Villa,3.55,2.88,4,4,
 2026-11-21T12:30:00Z,Man City,Fulham,1.87,0.74,1,1,
+2026-11-21T15:00:00Z,Aston Villa,Sunderland,1.03,0.25,0,0,
+2026-11-21T15:00:00Z,Tottenham,Ipswich,2.65,0.47,2,0,
+2026-11-21T15:00:00Z,Coventry,Crystal Palace,2.06,1.73,3,2,
 2026-11-21T15:00:00Z,Chelsea,Leeds,0.64,2.77,1,4,
 2026-11-21T15:00:00Z,Bournemouth,Nottm Forest,2.89,1.99,2,0,
-2026-11-21T15:00:00Z,Tottenham,Ipswich,2.65,0.47,2,0,
-2026-11-21T15:00:00Z,Aston Villa,Sunderland,1.03,0.25,0,0,
-2026-11-21T15:00:00Z,Coventry,Crystal Palace,2.06,1.73,3,2,
 2026-11-21T17:30:00Z,Newcastle,Arsenal,1.71,1.49,2,2,
 2026-11-22T14:00:00Z,Hull,Brighton,1.83,2.23,2,0,89' (Costinha); minute unavailable'
 2026-11-22T16:30:00Z,Liverpool,Man United,4.35,0.65,4,0,8' (Leny Yoro); minute unavailable'
 2026-11-23T20:00:00Z,Brentford,Everton,2.57,0.23,4,0,40' (James Tarkowski); minute unavailable'
 2026-11-27T20:00:00Z,Nottm Forest,Chelsea,1.36,1.19,3,2,minute unavailable'
-2026-11-28T15:00:00Z,Leeds,Coventry,2.82,0.58,3,0,minute unavailable'
 2026-11-28T15:00:00Z,Man United,Brentford,2.39,2.43,0,4,minute unavailable'
+2026-11-28T15:00:00Z,Leeds,Coventry,2.82,0.58,3,0,minute unavailable'
 2026-11-28T17:30:00Z,Ipswich,Aston Villa,0.83,2.21,2,2,minute unavailable'
 2026-11-29T12:00:00Z,Everton,Liverpool,0.71,1.59,1,1,minute unavailable'
-2026-11-29T14:05:00Z,Sunderland,Tottenham,0.71,1.4,0,2,12' (Thomas Meunier); minute unavailable'
 2026-11-29T14:05:00Z,Brighton,Newcastle,1.73,1.0,0,1,minute unavailable'
 2026-11-29T14:05:00Z,Crystal Palace,Hull,1.14,1.28,2,3,minute unavailable'
 2026-11-29T14:05:00Z,Fulham,Bournemouth,1.6,1.85,1,2,90' (Justin Kluivert); minute unavailable'
+2026-11-29T14:05:00Z,Sunderland,Tottenham,0.71,1.4,0,2,12' (Thomas Meunier); minute unavailable'
 2026-11-29T16:30:00Z,Arsenal,Man City,1.95,1.04,2,2,minute unavailable'
+2026-12-01T20:00:00Z,Coventry,Ipswich,2.12,1.09,2,0,minute unavailable'
