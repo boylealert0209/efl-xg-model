@@ -119,3 +119,13 @@ date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_tot
 2026-11-29,Fulham,Bournemouth,1.365,1.453,2.818,True,0.337,0.286,0.377
 2026-11-29,Sunderland,Tottenham,1.068,1.551,2.619,True,0.253,0.271,0.475
 2026-11-29,Arsenal,Man City,1.681,1.189,2.87,True,0.477,0.265,0.258
+2026-12-01,Coventry,Ipswich,1.495,1.418,2.913,True,0.381,0.272,0.347
+2026-12-02,Chelsea,Crystal Palace,2.163,1.135,3.297,True,0.601,0.21,0.189
+2026-12-02,Hull,Nott'm Forest,1.065,1.597,2.662,True,0.243,0.271,0.486
+2026-12-02,Liverpool,Sunderland,2.389,0.745,3.134,True,0.732,0.173,0.095
+2026-12-02,Man City,Leeds,2.032,1.081,3.112,True,0.585,0.226,0.19
+2026-12-02,Aston Villa,Everton,1.714,1.205,2.919,True,0.485,0.252,0.263
+2026-12-02,Bournemouth,Brighton,1.632,1.287,2.919,True,0.441,0.271,0.288
+2026-12-02,Brentford,Arsenal,1.121,1.687,2.808,True,0.242,0.263,0.495
+2026-12-02,Newcastle,Man United,1.762,1.564,3.326,True,0.42,0.242,0.338
+2026-12-03,Tottenham,Fulham,1.812,1.01,2.822,True,0.547,0.263,0.189
