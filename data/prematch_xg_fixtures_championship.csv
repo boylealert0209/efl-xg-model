@@ -1,12 +1,13 @@
 date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_total,used_ou_line,market_p_home_win,market_p_draw,market_p_away_win
-2026-12-05,Bolton,Blackburn,1.557,1.367,2.923,True,0.408,0.268,0.324
-2026-12-05,Bristol City,Swansea,1.345,1.345,2.69,True,0.362,0.277,0.362
-2026-12-05,Middlesbrough,Derby,2.63,0.758,3.389,True,0.766,0.156,0.078
-2026-12-05,Watford,Millwall,1.281,1.494,2.775,True,0.316,0.271,0.413
-2026-12-05,Cardiff,Lincoln,2.031,1.26,3.291,True,0.545,0.225,0.23
-2026-12-05,Charlton,Birmingham,1.041,1.606,2.646,True,0.236,0.27,0.494
-2026-12-05,Norwich,Wrexham,1.769,1.04,2.808,True,0.536,0.247,0.217
-2026-12-05,Portsmouth,West Brom,1.132,1.356,2.488,True,0.304,0.286,0.41
-2026-12-05,Stoke,QPR,1.276,1.192,2.468,True,0.376,0.289,0.335
-2026-12-05,Wolves,Southampton,1.774,1.109,2.883,True,0.523,0.241,0.235
-2026-12-06,Burnley,Preston,1.914,1.093,3.007,True,0.556,0.238,0.206
+2026-12-08,Blackburn,Norwich,1.289,1.678,2.967,True,0.281,0.265,0.453
+2026-12-08,Millwall,Sheffield United,1.362,1.276,2.638,True,0.376,0.289,0.335
+2026-12-08,QPR,Wolves,1.218,1.548,2.765,True,0.283,0.283,0.434
+2026-12-08,Swansea,Bolton,2.0,1.026,3.026,True,0.592,0.221,0.186
+2026-12-08,West Brom,Cardiff,2.104,1.15,3.254,True,0.582,0.23,0.188
+2026-12-08,Wrexham,Charlton,1.666,0.91,2.575,True,0.542,0.26,0.197
+2026-12-08,Birmingham,Watford,2.112,0.883,2.995,True,0.649,0.208,0.144
+2026-12-08,West Ham,Middlesbrough,1.596,1.321,2.917,True,0.424,0.275,0.301
+2026-12-09,Derby,Bristol City,1.347,1.274,2.621,True,0.373,0.287,0.339
+2026-12-09,Lincoln,Stoke,1.142,1.365,2.507,True,0.303,0.289,0.408
+2026-12-09,Preston,Portsmouth,1.155,1.328,2.484,True,0.314,0.29,0.396
+2026-12-09,Southampton,Burnley,2.073,1.161,3.235,True,0.575,0.226,0.2
