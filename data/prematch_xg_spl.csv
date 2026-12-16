@@ -100,3 +100,7 @@ date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_tot
 2026-12-05,Motherwell,Kilmarnock,1.913,1.266,3.179,True,0.517,0.238,0.245
 2026-12-05,St Mirren,Hearts,1.222,2.024,3.246,True,0.224,0.224,0.553
 2026-12-07,Hibernian,Rangers,1.136,1.966,3.101,True,0.216,0.223,0.561
+2026-12-12,Dundee United,St Mirren,2.182,1.225,3.406,True,0.583,0.218,0.199
+2026-12-12,Falkirk,Aberdeen,1.498,1.346,2.845,True,0.396,0.277,0.327
+2026-12-12,Kilmarnock,Dundee,1.783,1.249,3.031,True,0.49,0.25,0.26
+2026-12-13,Hearts,Motherwell,2.152,1.065,3.217,True,0.613,0.217,0.171
