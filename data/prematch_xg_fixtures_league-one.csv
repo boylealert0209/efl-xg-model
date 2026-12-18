@@ -1,1 +1,13 @@
 date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_total,used_ou_line,market_p_home_win,market_p_draw,market_p_away_win
+2026-12-18,Cambridge,Stevenage,1.422,1.011,2.433,True,0.455,0.287,0.259
+2026-12-19,Barnsley,Huddersfield,1.239,2.055,3.294,True,0.22,0.226,0.554
+2026-12-19,Sheffield Weds,Luton,1.388,1.645,3.033,True,0.31,0.266,0.423
+2026-12-19,AFC Wimbledon,Oxford,1.151,1.699,2.85,True,0.249,0.259,0.492
+2026-12-19,Blackpool,Burton,1.735,1.24,2.975,True,0.476,0.265,0.258
+2026-12-19,Bromley,Bradford,0.957,1.809,2.767,True,0.186,0.251,0.563
+2026-12-19,Leyton Orient,Notts County,1.368,1.344,2.713,True,0.365,0.282,0.354
+2026-12-19,Plymouth,Mansfield,1.664,1.341,3.005,True,0.439,0.263,0.297
+2026-12-19,Reading,Leicester,1.595,1.595,3.191,True,0.366,0.267,0.366
+2026-12-19,Stockport,Milton Keynes Dons,1.953,1.106,3.059,True,0.558,0.245,0.196
+2026-12-19,Wigan,Peterboro,1.659,1.357,3.017,True,0.433,0.266,0.301
+2026-12-19,Wycombe,Doncaster,1.886,1.235,3.121,True,0.52,0.234,0.246
