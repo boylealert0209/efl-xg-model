@@ -1,1 +1,13 @@
 date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_total,used_ou_line,market_p_home_win,market_p_draw,market_p_away_win
+2026-12-26,Barnet,Colchester,2.005,0.957,2.961,True,0.607,0.232,0.161
+2026-12-26,Bristol Rvs,Walsall,1.446,1.405,2.851,True,0.372,0.274,0.354
+2026-12-26,Cheltenham,Port Vale,1.09,1.692,2.782,True,0.232,0.265,0.502
+2026-12-26,Chesterfield,Northampton,1.924,0.944,2.868,True,0.592,0.238,0.169
+2026-12-26,Crawley Town,Gillingham,1.264,1.47,2.734,True,0.311,0.283,0.406
+2026-12-26,Exeter,Newport County,1.264,1.142,2.406,True,0.379,0.3,0.321
+2026-12-26,Fleetwood Town,Crewe,1.694,1.093,2.787,True,0.502,0.265,0.232
+2026-12-26,Oldham,York,1.422,1.542,2.964,True,0.34,0.267,0.393
+2026-12-26,Rotherham,Rochdale,1.709,1.174,2.883,True,0.489,0.259,0.252
+2026-12-26,Salford,Grimsby,1.595,1.385,2.98,True,0.413,0.266,0.321
+2026-12-26,Shrewsbury,Swindon,1.627,1.141,2.768,True,0.476,0.265,0.258
+2026-12-26,Tranmere,Accrington,1.61,1.171,2.781,True,0.463,0.272,0.265
