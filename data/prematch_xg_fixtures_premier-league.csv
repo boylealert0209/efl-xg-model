@@ -1,11 +1,11 @@
 date,home_team,away_team,xg_pre_market_home,xg_pre_market_away,xg_pre_market_total,used_ou_line,market_p_home_win,market_p_draw,market_p_away_win
-2026-12-26,Aston Villa,Leeds,1.531,1.202,2.733,True,0.439,0.27,0.291
-2026-12-26,Everton,Sunderland,1.556,0.926,2.482,True,0.511,0.27,0.218
-2026-12-26,Fulham,Brighton,1.118,1.692,2.81,True,0.244,0.257,0.499
-2026-12-26,Ipswich,Brentford,1.089,1.977,3.066,True,0.199,0.23,0.571
-2026-12-26,Tottenham,Bournemouth,1.558,1.32,2.878,True,0.421,0.263,0.316
-2026-12-26,Hull,Liverpool,1.033,2.102,3.135,True,0.175,0.213,0.612
-2026-12-26,Newcastle,Man City,1.282,1.923,3.205,True,0.243,0.243,0.513
-2026-12-27,Coventry,Chelsea,1.169,2.072,3.241,True,0.212,0.212,0.577
-2026-12-27,Man United,Nott'm Forest,1.771,1.254,3.025,True,0.487,0.25,0.264
-2026-12-27,Crystal Palace,Arsenal,0.906,2.213,3.12,True,0.136,0.201,0.663
+2026-12-29,Hull,Leeds,0.912,1.63,2.542,True,0.202,0.266,0.532
+2026-12-29,Tottenham,Brighton,1.265,1.541,2.807,True,0.297,0.28,0.423
+2026-12-29,Everton,Man City,1.07,2.067,3.137,True,0.187,0.216,0.596
+2026-12-30,Coventry,Brentford,1.17,1.924,3.095,True,0.226,0.232,0.542
+2026-12-30,Crystal Palace,Bournemouth,1.25,1.738,2.988,True,0.266,0.255,0.479
+2026-12-30,Fulham,Arsenal,0.853,2.006,2.859,True,0.146,0.22,0.634
+2026-12-30,Man United,Sunderland,2.012,0.974,2.986,True,0.607,0.22,0.173
+2026-12-30,Newcastle,Nott'm Forest,1.573,1.192,2.765,True,0.451,0.271,0.279
+2026-12-30,Aston Villa,Liverpool,1.68,1.698,3.378,True,0.372,0.249,0.379
+2026-12-30,Ipswich,Chelsea,1.032,2.032,3.063,True,0.182,0.221,0.597
